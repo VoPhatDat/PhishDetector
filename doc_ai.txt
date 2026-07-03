@@ -1,0 +1,166 @@
+Giờ đừng code vội. 😄
+
+Hãy làm giống quy trình phát triển sản phẩm thật.
+
+## Giai đoạn 1: Xác định phạm vi (Scope)
+
+Mình sẽ **không** làm tất cả ngay từ đầu.
+
+Phiên bản đầu tiên (MVP) chỉ trả lời một câu hỏi:
+
+> **"Email này có đáng nghi không? Nếu có thì vì sao?"**
+
+Đầu vào:
+
+```text
+📥 File .eml
+```
+
+Đầu ra:
+
+```text
+📊 Investigation Report
+```
+
+---
+
+## Giai đoạn 2: Liệt kê các module
+
+Mình đề xuất chia thành các module độc lập:
+
+| Module                     | Chức năng                   | MVP    |
+| -------------------------- | --------------------------- | ------ |
+| 📧 Email Parser            | Đọc file `.eml`             | ✅      |
+| 📄 Header Analyzer         | Phân tích các trường header | ✅      |
+| 🛡 Authentication Analyzer | SPF/DKIM/DMARC              | ✅      |
+| 🌐 Route Analyzer          | Phân tích chuỗi `Received`  | ✅      |
+| 🔍 IOC Extractor           | URL, IP, Domain, Email      | ✅      |
+| ⚠ Risk Engine              | Tính điểm rủi ro            | ✅      |
+| 📑 Report Generator        | Xuất kết quả                | ✅      |
+| 🌍 GeoIP                   | Xác định vị trí IP          | ❌ (v2) |
+| 🧠 Threat Intelligence     | VirusTotal, PhishTank...    | ❌ (v2) |
+| 📎 Attachment Analyzer     | Phân tích file đính kèm     | ❌ (v2) |
+
+=> Chỉ với 7 module đầu là đã đủ để có một project rất mạnh.
+
+---
+
+# Giai đoạn 3: Thiết kế luồng xử lý
+
+Mình rất thích kiểu pipeline vì dễ mở rộng:
+
+```text
+          Upload .eml
+               │
+               ▼
+      ① Email Parser
+               │
+               ▼
+      ② Header Analyzer
+               │
+     ┌─────────┴─────────┐
+     ▼         ▼         ▼
+ Authentication Route    IOC
+  Analyzer    Analyzer Extractor
+     └─────────┬─────────┘
+               ▼
+         ⑤ Risk Engine
+               │
+               ▼
+        Report Generator
+```
+
+Mỗi module chỉ làm **một nhiệm vụ**.
+
+---
+
+# Giai đoạn 4: Chuẩn bị dữ liệu
+
+Đây là phần nhiều người quên.
+
+Bạn cần một thư mục:
+
+```text
+samples/
+
+safe/
+
+gmail.eml
+outlook.eml
+
+phishing/
+
+fake_microsoft.eml
+fake_bank.eml
+paypal.eml
+```
+
+Có dữ liệu thật thì việc phát triển và test sẽ dễ hơn rất nhiều.
+
+---
+
+# Giai đoạn 5: Thiết kế Risk Score
+
+Ví dụ đơn giản:
+
+| Điều kiện          | Điểm |
+| ------------------ | ---: |
+| SPF Fail           |  +25 |
+| DKIM Fail          |  +25 |
+| DMARC Fail         |  +20 |
+| Reply-To khác From |  +15 |
+| Có URL rút gọn     |  +10 |
+| Có file `.exe`     |  +30 |
+| Có macro           |  +30 |
+
+Sau đó:
+
+* 0–29 → 🟢 Low
+* 30–59 → 🟡 Medium
+* 60–100 → 🔴 High
+
+---
+
+# Giai đoạn 6: Công nghệ
+
+Theo mình:
+
+* **Backend:** Python + FastAPI
+* **Parser:** thư viện `email` của Python
+* **Frontend:** React + Tailwind CSS (sau này)
+* **Database:** SQLite
+* **Xuất báo cáo:** HTML trước, PDF sau
+* **Triển khai:** Docker
+
+---
+
+## Mình đề xuất kế hoạch 4 tuần
+
+**Tuần 1:** Email Parser + Header Analyzer
+
+**Tuần 2:** Authentication Analyzer + IOC Extractor
+
+**Tuần 3:** Risk Engine + Report Generator
+
+**Tuần 4:** Giao diện web, Dashboard và hoàn thiện README
+
+---
+
+## Việc đầu tiên mình muốn làm
+
+Không phải code, mà là thiết kế **danh sách các trường header sẽ phân tích**.
+
+Ví dụ:
+
+| Header                 | Ý nghĩa          | Phân tích gì?                              |
+| ---------------------- | ---------------- | ------------------------------------------ |
+| From                   | Người gửi        | Domain có khớp không?                      |
+| Reply-To               | Địa chỉ trả lời  | Có khác `From` không?                      |
+| Return-Path            | Đường trả thư    | Có khớp domain không?                      |
+| Received               | Đường đi email   | Có hop bất thường không?                   |
+| Authentication-Results | Kết quả xác thực | SPF/DKIM/DMARC pass hay fail?              |
+| Message-ID             | ID email         | Domain tạo Message-ID có hợp lý không?     |
+| Date                   | Thời gian gửi    | Có sai lệch múi giờ hoặc bất thường không? |
+| Subject                | Tiêu đề          | Có dấu hiệu lừa đảo phổ biến không?        |
+
+Nếu thiết kế bảng này kỹ ngay từ đầu, gần như toàn bộ phần code sau này sẽ chỉ là hiện thực hóa những gì đã lên kế hoạch. Đây cũng là cách các dự án thực tế thường được triển khai.
