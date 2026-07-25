@@ -1,7 +1,14 @@
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 
-# Tạo một data struct dùng chung cho Email
+
+@dataclass
+class AttachmentData:
+    filename: Optional[str] = None
+    content_type: Optional[str] = None
+    size: int = 0
+
+
 @dataclass
 class EmailData:
     headers: Dict[str, str]
@@ -11,4 +18,5 @@ class EmailData:
     date: Optional[str]
     body_text: str
     body_html: str
-    attachments: List[str] = field(default_factory=list)
+    attachments: List[AttachmentData] = field(default_factory=list)
+    raw_message: Any = None
