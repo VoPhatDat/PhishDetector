@@ -1,4 +1,4 @@
-"# PhishDetector
+# PhishDetector
 
 PhishDetector là một prototype phát hiện email phishing theo hướng module hóa, nhằm dễ mở rộng theo từng phiên bản: v1.0 cho phân tích email cơ bản, v2.0 cho AI và tích hợp bên ngoài.
 
